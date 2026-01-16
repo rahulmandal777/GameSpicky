@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Spiky Dasher</title>
+
+<style>
+  body {
+    margin: 0;
+    background: #111;
+    overflow: hidden;
+    touch-action: manipulation;
+    font-family: Arial, sans-serif;
+  }
+
+  canvas {
+    display: block;
+  }
+
+  #score {
+    position: absolute;
+    top: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #fff;
+    font-size: 22px;
+  }
+
+  #gameOver {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    background: rgba(0,0,0,0.7);
+    color: white;
+    font-size: 28px;
+  }
+
+  #gameOver small {
+    font-size: 16px;
+    margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+<div id="score">0</div>
+
+<div id="gameOver">
+  Game Over 💥
+  <small>Refresh to play again</small>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener("resize", resize);
+
+// Player
+const player = {
+  x: 80,
+  y: canvas.height - 120,
+  size: 30,
+  vy: 0,
+  gravity: 0.8,
+  jump: -14,
+  grounded: false
+};
+
+// Ground
+const groundHeight = 80;
+
+// Spikes
+let spikes = [];
+let spikeTimer = 0;
+
+// Game
+let speed = 6;
+let score = 0;
+let running = true;
+
+// Input
+function jump() {
+  if (!running) return;
+  if (player.grounded) {
+    player.vy = player.jump;
+    player.grounded = false;
+  }
+}
+window.addEventListener("touchstart", jump);
+window.addEventListener("mousedown", jump);
+
+function spawnSpike() {
+  spikes.push({
+    x: canvas.width,
+    width: 30,
+    height: 40
+  });
+}
+
+function update() {
+  if (!running) return;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Ground
+  ctx.fillStyle = "#333";
+  ctx.fillRect(0, canvas.height - groundHeight, canvas.width, groundHeight);
+
+  // Player physics
+  player.vy += player.gravity;
+  player.y += player.vy;
+
+  if (player.y + player.size >= canvas.height - groundHeight) {
+    player.y = canvas.height - groundHeight - player.size;
+    player.vy = 0;
+    player.grounded = true;
+  }
+
+  // Player
+  ctx.fillStyle = "cyan";
+  ctx.fillRect(player.x, player.y, player.size, player.size);
+
+  // Spikes
+  spikeTimer++;
+  if (spikeTimer > 90) {
+    spawnSpike();
+    spikeTimer = 0;
+  }
+
+  ctx.fillStyle = "red";
+  for (let i = 0; i < spikes.length; i++) {
+    const s = spikes[i];
+    s.x -= speed;
+
+    ctx.beginPath();
+    ctx.moveTo(s.x, canvas.height - groundHeight);
+    ctx.lineTo(s.x + s.width / 2, canvas.height - groundHeight - s.height);
+    ctx.lineTo(s.x + s.width, canvas.height - groundHeight);
+    ctx.fill();
+
+    // Collision
+    if (
+      player.x < s.x + s.width &&
+      player.x + player.size > s.x &&
+      player.y + player.size > canvas.height - groundHeight - s.height
+    ) {
+      endGame();
+    }
+  }
+
+  spikes = spikes.filter(s => s.x + s.width > 0);
+
+  // Score
+  score++;
+  document.getElementById("score").textContent = Math.floor(score / 10);
+
+  requestAnimationFrame(update);
+}
+
+function endGame() {
+  running = false;
+  document.getElementById("gameOver").style.display = "flex";
+}
+
+update();
+</script>
+
+</body>
+</html>
